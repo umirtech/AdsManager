@@ -36,9 +36,9 @@ internal object ConsentManager {
             return
         }
         val paramsBuilder = ConsentRequestParameters.Builder()
-        if (BuildConfig.DEBUG) {
+        if (AdsManager.hostDebuggable) {
             // Debug geography override so the consent flow is testable anywhere.
-            // Release builds always use the device's real geography.
+            // Release host apps always use the device's real geography.
             val geography = when (AdsManager.configOrNull?.debugConsentGeography) {
                 ConsentDebugGeography.NOT_EEA -> ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_OTHER
                 ConsentDebugGeography.DISABLED -> null
@@ -51,7 +51,7 @@ internal object ConsentManager {
             }
         }
         val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
-        if (BuildConfig.DEBUG && AdsManager.config.resetConsentInDebug) {
+        if (AdsManager.hostDebuggable && AdsManager.config.resetConsentInDebug) {
             // Test aid: forget any stored decision so the form is required again.
             consentInfo.reset()
         }
@@ -109,7 +109,7 @@ internal object ConsentManager {
                         },
                     )
                     .apply {
-                        if (BuildConfig.DEBUG && config.testDeviceIds.isNotEmpty()) {
+                        if (AdsManager.hostDebuggable && config.testDeviceIds.isNotEmpty()) {
                             setTestDeviceIds(config.testDeviceIds)
                         }
                     }

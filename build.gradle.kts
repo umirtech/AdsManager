@@ -8,7 +8,9 @@ plugins {
 android {
     namespace = "com.umirtech.adsmanager"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
     defaultConfig {
         minSdk = 25
@@ -53,7 +55,7 @@ publishing {
         create<MavenPublication>("release") {
             groupId = "com.umirtech"
             artifactId = "adsmanager"
-            version = "1.0.0"
+            version = "1.0.1"
             afterEvaluate { from(components["release"]) }
         }
     }

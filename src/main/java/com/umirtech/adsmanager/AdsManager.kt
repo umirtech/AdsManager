@@ -2,26 +2,27 @@ package com.umirtech.adsmanager
 
 import android.app.Activity
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import com.google.android.gms.ads.RequestConfiguration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * How debug builds spoof consent geography.
+ * How debuggable host apps spoof consent geography.
  * - [EEA]: force the GDPR consent flow (default; lets you test the form anywhere).
  * - [NOT_EEA]: force "GDPR not applicable" (simulates India, US, ...).
- * - [DISABLED]: use the device's real geography even in debug.
+ * - [DISABLED]: use the device's real geography even in debug host apps.
  */
 enum class ConsentDebugGeography { EEA, NOT_EEA, DISABLED }
 
 /**
  * Configuration for [AdsManager]. Unit IDs belong to the host app: supply your
- * production IDs here the library never ships app-specific IDs. Debug builds
- * are served Google test units automatically; in release an unset (null)
- * placement stays disabled instead of falling back to test units. The host app
- * must also declare its AdMob `com.google.android.gms.ads.APPLICATION_ID`
- * meta-data in its own manifest.
+ * production IDs here the library never ships app-specific IDs. Debuggable host
+ * apps are served Google test units automatically; in release host apps an
+ * unset (null) placement stays disabled instead of falling back to test units.
+ * The host app must also declare its AdMob
+ * `com.google.android.gms.ads.APPLICATION_ID` meta-data in its own manifest.
  */
 data class AdsManagerConfig(
     /** Native ad unit used by in-feed (list) rows; null disables row ads in release. */
@@ -56,11 +57,12 @@ data class AdsManagerConfig(
      */
     val onConsentResolved: ((analyticsAllowed: Boolean) -> Unit)? = null,
     /**
-     * Debug/testing aid (honored in debug builds only): wipes the stored UMP
-     * consent decision on every launch so the GDPR form shows again.
+     * Debug/testing aid (honored when the host app is debuggable only): wipes
+     * the stored UMP consent decision on every launch so the GDPR form shows
+     * again.
      */
     val resetConsentInDebug: Boolean = false,
-    /** Debug geography override; release builds always use real geography. */
+    /** Debug geography override; release host apps always use real geography. */
     val debugConsentGeography: ConsentDebugGeography = ConsentDebugGeography.EEA,
 )
 
@@ -80,7 +82,8 @@ data class AdsManagerConfig(
  * // Activity:
  * AdsManager.requestConsent(this)
  * ```
- * Debug builds automatically use Google's test ad units.
+ * Debuggable host apps automatically use Google's test ad units and UMP debug
+ * overrides.
  */
 object AdsManager {
 
@@ -97,6 +100,14 @@ object AdsManager {
 
     @Volatile
     private var appContextOrNull: Context? = null
+
+    /**
+     * Captured from the host app's own ApplicationInfo at [init]: the library
+     * AAR is always a release build, so its BuildConfig.DEBUG cannot tell us
+     * how the consuming app was built.
+     */
+    @Volatile
+    internal var hostDebuggable: Boolean = false
 
     private val _canRequestAds = MutableStateFlow(false)
 
@@ -121,27 +132,30 @@ object AdsManager {
         get() = appContextOrNull ?: error("AdsManager.init(context, config) not called")
 
     fun init(context: Context, config: AdsManagerConfig) {
-        appContextOrNull = context.applicationContext
+        val appContext = context.applicationContext
+        appContextOrNull = appContext
         configOrNull = config
+        hostDebuggable =
+            (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
     }
 
     val adsEnabled: Boolean get() = configOrNull?.adsEnabled ?: false
 
-    /** Native unit for list rows (test unit in debug); null when unconfigured in release. */
+    /** Native unit for list rows (test unit in debuggable host); null when unconfigured in release. */
     fun resolvedImageUnitId(): String? =
-        if (BuildConfig.DEBUG) TEST_NATIVE_UNIT_ID else configOrNull?.imageNativeUnitId
+        if (hostDebuggable) TEST_NATIVE_UNIT_ID else configOrNull?.imageNativeUnitId
 
-    /** Native unit for cards (test unit in debug); null when unconfigured in release. */
+    /** Native unit for cards (test unit in debuggable host); null when unconfigured in release. */
     fun resolvedVideoUnitId(): String? =
-        if (BuildConfig.DEBUG) TEST_NATIVE_UNIT_ID else configOrNull?.videoNativeUnitId
+        if (hostDebuggable) TEST_NATIVE_UNIT_ID else configOrNull?.videoNativeUnitId
 
-    /** Interstitial unit (test unit in debug); null when not configured. */
+    /** Interstitial unit (test unit in debuggable host); null when not configured in release. */
     fun resolvedInterstitialUnitId(): String? =
-        if (BuildConfig.DEBUG) TEST_INTERSTITIAL_UNIT_ID else configOrNull?.interstitialUnitId
+        if (hostDebuggable) TEST_INTERSTITIAL_UNIT_ID else configOrNull?.interstitialUnitId
 
-    /** Rewarded unit (test unit in debug); null when not configured. */
+    /** Rewarded unit (test unit in debuggable host); null when not configured in release. */
     fun resolvedRewardedUnitId(): String? =
-        if (BuildConfig.DEBUG) TEST_REWARDED_UNIT_ID else configOrNull?.rewardedUnitId
+        if (hostDebuggable) TEST_REWARDED_UNIT_ID else configOrNull?.rewardedUnitId
 
     /** Runs the UMP flow, then initializes Mobile Ads. Safe to call once. */
     fun requestConsent(activity: Activity, onDone: () -> Unit = {}) =

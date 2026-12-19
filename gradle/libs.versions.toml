@@ -1,11 +1,11 @@
 [versions]
-agp = "9.4.1"
-kotlin = "2.4.21"
+agp = "9.5.3"
+kotlin = "2.5.0"
 junit = "4.13.2"
-composeBom = "2026.09.00"
-lifecycleRuntimeKtx = "2.11.0"
+composeBom = "2026.12.00"
+lifecycleRuntimeKtx = "2.11.1"
 coroutinesAndroid = "1.11.0"
-playServicesAds = "25.5.0"
+playServicesAds = "25.6.0"
 umpVersion = "4.0.0"
 
 [libraries]

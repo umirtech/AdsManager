@@ -20,7 +20,7 @@ Then add the dependency:
 
 ```kotlin
 dependencies {
-    implementation("com.github.umirtech:AdsManager:1.0.0")
+    implementation("com.github.umirtech:AdsManager:1.0.1")
 }
 ```
 
@@ -47,6 +47,20 @@ Then request consent from an Activity:
 AdsManager.requestConsent(this)
 ```
 
-Debug builds automatically use Google's test ad units.
+Debug behavior is based on the **host app's** debuggable flag, not on this
+library's build type. Debuggable host apps automatically use Google's test ad
+units, UMP debug geography (default EEA), optional `resetConsentInDebug`, and
+`testDeviceIds`. Release host apps use the configured production unit IDs and
+real UMP geography.
+
+To force the UMP test form on every debug launch:
+
+```kotlin
+AdsManagerConfig(
+    /* unit IDs ... */
+    resetConsentInDebug = true,
+    debugConsentGeography = ConsentDebugGeography.EEA,
+)
+```
 
 See the source for the full API.
