@@ -55,7 +55,7 @@ publishing {
         create<MavenPublication>("release") {
             groupId = "com.umirtech"
             artifactId = "adsmanager"
-            version = "1.0.1"
+            version = "1.0.2"
             afterEvaluate { from(components["release"]) }
         }
     }

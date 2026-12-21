@@ -45,9 +45,19 @@ internal object ConsentManager {
                 else -> ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA
             }
             if (geography != null) {
-                paramsBuilder.setConsentDebugSettings(
-                    ConsentDebugSettings.Builder(activity).setDebugGeography(geography).build(),
-                )
+                val debugSettings = ConsentDebugSettings.Builder(activity)
+                    .setDebugGeography(geography)
+                    // UMP only honors debug geography on test devices; force
+                    // test mode for debuggable host apps so physical test
+                    // devices show the form regardless of real geography.
+                    .setForceTesting(true)
+                    .apply {
+                        AdsManager.configOrNull?.testDeviceIds?.forEach {
+                            addTestDeviceHashedId(it)
+                        }
+                    }
+                    .build()
+                paramsBuilder.setConsentDebugSettings(debugSettings)
             }
         }
         val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
