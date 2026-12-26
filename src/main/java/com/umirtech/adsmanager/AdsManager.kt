@@ -137,6 +137,7 @@ object AdsManager {
         configOrNull = config
         hostDebuggable =
             (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        NetworkMonitor.start(appContext)
     }
 
     val adsEnabled: Boolean get() = configOrNull?.adsEnabled ?: false
